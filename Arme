@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Compteur — morts par arme (USA)</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; display:flex; align-items:center; justify-content:center;
+         height:100vh; margin:0; background:#111; color:#f4f4f4; }
+  .card { text-align:center; padding:30px; border-radius:12px; background:linear-gradient(180deg,#1b1b1b,#111); box-shadow:0 10px 30px rgba(0,0,0,0.6); width:420px; }
+  h1 { margin:0 0 10px 0; font-size:20px; color:#ffdddd; }
+  .big { font-size:48px; font-weight:700; margin:10px 0; letter-spacing:1px; }
+  .small { font-size:14px; color:#bfbfbf; margin-top:8px; }
+  .meta { margin-top:18px; font-size:13px; color:#cfcfcf; }
+  .note { margin-top:14px; font-size:12px; color:#aaa; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Compteur estimé — morts par arme (États-Unis)</h1>
+    <div class="big" id="counter">0</div>
+    <div class="small" id="rate">Taux : 0.00148 mort / seconde</div>
+    <div class="meta">≈ 1 mort toutes les <span id="secsPerDeath">675</span> secondes (~11,25 min)</div>
+    <div class="note">Basé sur 46 728 morts en 2023 (données CDC / analyses publiques). Voir sources.</div>
+  </div>
+
+<script>
+/*
+  Compteur en temps réel :
+  - annualDeaths : nombre annuel utilisé (46,728 pour 2023)
+  - On calcule rate = annualDeaths / seconds_in_year
+  - On incrémente l'affichage en continu (avec interpolation pour fluidité)
+*/
+(function(){
+  const annualDeaths = 46728; // chiffre source (2023)
+  const secondsPerYear = 365 * 24 * 3600; // on ignore années bissextiles pour simplicité
+  const ratePerSecond = annualDeaths / secondsPerYear; // morts par seconde
+  const secsPerDeath = 1 / ratePerSecond;
+
+  // Éléments DOM
+  const elCounter = document.getElementById('counter');
+  const elRate = document.getElementById('rate');
+  const elSecs = document.getElementById('secsPerDeath');
+
+  // Affiche le taux
+  elRate.textContent = 'Taux : ' + ratePerSecond.toFixed(6) + ' mort / seconde';
+  elSecs.textContent = Math.round(secsPerDeath);
+
+  // Option A — compteur qui incrémente depuis 0 en temps réel
+  // (on peut aussi initialiser au total déjà arrivé cette année si voulu)
+  let value = 0; // compteur initial
+  let last = performance.now();
+
+  // Pour lisser l'incrément nous calculons l'accumulation continue
+  function tick(now) {
+    const dt = (now - last) / 1000; // secondes écoulées
+    last = now;
+    value += ratePerSecond * dt;
+    // Affichage avec 3 décimales si <100, sinon entier
+    if (value < 100) {
+      elCounter.textContent = value.toFixed(3);
+    } else {
+      elCounter.textContent = Math.floor(value).toLocaleString();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
